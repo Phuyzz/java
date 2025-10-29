@@ -1,0 +1,36 @@
+version: "3.9"
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=${SA_PASSWORD}
+    ports: ["1433:1433"]
+    volumes:
+      - sql-data:/var/opt/mssql
+
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+
+  api:
+    build: ../apps/api
+    env_file: ../.env
+    depends_on: [sqlserver, redis]
+    ports: ["5000:8080"]
+
+  web:
+    build: ../apps/web
+    env_file: ../.env
+    depends_on: [api]
+    ports: ["3000:3000"]
+
+  nginx:
+    image: nginx:alpine
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on: [api, web]
+    ports: ["80:80", "443:443"]
+
+volumes:
+  sql-data:
